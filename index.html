@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Dropdown Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Smooth transition for the chevron icon */
+        #chevron-icon {
+            transition: transform 0.2s ease-in-out;
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 font-sans">
+
+    <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="text-xl font-semibold text-slate-800 mb-6">Custom Input Dropdown (Vanilla JS)</h2>
+        
+        <!-- Dropdown Wrapper -->
+        <div class="relative" id="combo-wrapper">
+            <label class="block text-sm font-medium text-slate-600 mb-2" for="combo-input">
+                Select a fruit or type your own
+            </label>
+            
+            <div class="relative">
+                <input
+                    type="text"
+                    id="combo-input"
+                    class="w-full pl-4 pr-10 py-2.5 bg-white border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors text-slate-700"
+                    placeholder="Type or select..."
+                    autocomplete="off"
+                />
+                <button 
+                    id="combo-button"
+                    class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    type="button"
+                >
+                    <!-- Chevron Down SVG -->
+                    <svg id="chevron-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Dropdown Menu -->
+            <div 
+                id="combo-dropdown" 
+                class="hidden absolute z-10 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto py-1"
+            >
+                <!-- Options will be injected here via JavaScript -->
+            </div>
+        </div>
+
+        <!-- Real-time Output Panel -->
+        <div class="mt-8 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                Current Form Data
+            </div>
+            <div id="combo-output" class="font-mono text-sm text-slate-400 italic bg-white p-3 rounded border border-slate-200 break-all">
+                Empty
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+                Notice how the value updates immediately without needing a "Confirm" button.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Condition 1: Predefined input (5 options)
+        const predefinedOptions = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry'];
+        
+        // State
+        let inputValue = '';
+        let isOpen = false;
+        let isTyping = false;
+
+        // DOM Elements
+        const inputEl = document.getElementById('combo-input');
+        const buttonEl = document.getElementById('combo-button');
+        const dropdownEl = document.getElementById('combo-dropdown');
+        const outputEl = document.getElementById('combo-output');
+        const wrapperEl = document.getElementById('combo-wrapper');
+        const chevronIcon = document.getElementById('chevron-icon');
+
+        // Main Render Function
+        function render() {
+            // 1. Update output display
+            if (inputValue) {
+                outputEl.textContent = inputValue;
+                outputEl.className = "font-mono text-sm text-slate-800 bg-white p-3 rounded border border-slate-200 break-all";
+            } else {
+                outputEl.textContent = "Empty";
+                outputEl.className = "font-mono text-sm text-slate-400 italic bg-white p-3 rounded border border-slate-200 break-all";
+            }
+
+            // 2. Toggle dropdown visibility and icon rotation
+            if (isOpen) {
+                dropdownEl.classList.remove('hidden');
+                chevronIcon.classList.add('rotate-180');
+                renderOptions();
+            } else {
+                dropdownEl.classList.add('hidden');
+                chevronIcon.classList.remove('rotate-180');
+            }
+        }
+
+        // Render Options within Dropdown
+        function renderOptions() {
+            // Determine which options to show
+            const displayedOptions = isTyping
+                ? predefinedOptions.filter(opt => opt.toLowerCase().includes(inputValue.toLowerCase()))
+                : predefinedOptions;
+
+            dropdownEl.innerHTML = ''; // Clear current options
+
+            if (displayedOptions.length > 0) {
+                displayedOptions.forEach(option => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = "cursor-pointer px-4 py-2.5 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors";
+                    optionDiv.textContent = option;
+                    
+                    // Handle Option Click
+                    // Using mousedown instead of click to fire BEFORE the input blur event triggers
+                    optionDiv.addEventListener('mousedown', (e) => {
+                        e.preventDefault(); 
+                        inputValue = option;
+                        inputEl.value = option;
+                        isOpen = false;
+                        isTyping = false;
+                        render();
+                    });
+                    
+                    dropdownEl.appendChild(optionDiv);
+                });
+            } else {
+                // No matches UI
+                dropdownEl.innerHTML = `
+                    <div class="px-4 py-3 text-sm text-slate-500 italic bg-slate-50">
+                        <div class="flex items-center gap-2">
+                            <!-- Search Icon SVG -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            No exact match found.
+                        </div>
+                        <div class="mt-1 ml-6 text-xs text-slate-400">
+                            Your custom input will be saved automatically.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Event Listeners
+
+        // Condition 2 & 3: Typing allows free text and updates state immediately
+        inputEl.addEventListener('input', (e) => {
+            inputValue = e.target.value;
+            isOpen = true;
+            isTyping = true; // Condition 4: User is actively typing, enable filtering
+            render();
+        });
+
+        // Condition 5: Focusing shows ALL options, stopping the filter
+        inputEl.addEventListener('focus', () => {
+            isOpen = true;
+            isTyping = false;
+            render();
+        });
+
+        // Make chevron behave exactly like clicking the textbox
+        buttonEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            inputEl.focus(); // brings focus back to input
+            isOpen = true;   // always keep open, same as clicking the input
+            isTyping = false;
+            render();
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('mousedown', (e) => {
+            if (isOpen && !wrapperEl.contains(e.target)) {
+                isOpen = false;
+                isTyping = false;
+                render();
+            }
+        });
+
+        // Initial render
+        render();
+
+    </script>
+</body>
+</html>
